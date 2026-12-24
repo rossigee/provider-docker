@@ -43,6 +43,7 @@ import (
 	"github.com/rossigee/provider-docker/apis/v1beta1"
 
 	corev1 "k8s.io/api/core/v1"
+	k8serrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ktypes "k8s.io/apimachinery/pkg/types"
 	k8sclient "sigs.k8s.io/controller-runtime/pkg/client"
@@ -510,7 +511,16 @@ func TrackProviderConfigUsage(ctx context.Context, k8s k8sclient.Client, mg reso
 		},
 	}
 
-	return k8s.Create(ctx, usage)
+	existing := &v1beta1.ProviderConfigUsage{}
+	err := k8s.Get(ctx, ktypes.NamespacedName{Name: usage.Name}, existing)
+	if err != nil && !k8serrors.IsNotFound(err) {
+		return errors.Wrap(err, "cannot get ProviderConfigUsage")
+	}
+	if k8serrors.IsNotFound(err) {
+		return errors.Wrap(k8s.Create(ctx, usage), "cannot create ProviderConfigUsage")
+	}
+	existing.ProviderConfigUsage = usage.ProviderConfigUsage
+	return errors.Wrap(k8s.Update(ctx, existing), "cannot update ProviderConfigUsage")
 }
 
 // DockerCredentials represents credentials for Docker daemon connection.

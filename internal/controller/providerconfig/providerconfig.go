@@ -18,6 +18,7 @@ package providerconfig
 
 import (
 	"context"
+	"reflect"
 	"time"
 
 	"github.com/go-logr/logr"
@@ -57,8 +58,16 @@ func (r *reconciler) Reconcile(ctx context.Context, req reconcile.Request) (reco
 		return reconcile.Result{}, client.IgnoreNotFound(err)
 	}
 
+	statusBefore := pc.Status.DeepCopy()
+
 	log.Info("ProviderConfig available")
 	pc.Status.SetConditions(xpv1.Available())
+
+	// Only write when the status actually changed. An unconditional write
+	// bumps resourceVersion every pass and re-triggers this controller.
+	if reflect.DeepEqual(statusBefore, &pc.Status) {
+		return reconcile.Result{}, nil
+	}
 
 	fresh := &v1beta1.ProviderConfig{}
 	if err := r.kube.Get(ctx, client.ObjectKey{Name: pc.GetName()}, fresh); err != nil {
