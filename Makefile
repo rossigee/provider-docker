@@ -8,8 +8,8 @@ PLATFORMS ?= linux_amd64 linux_arm64
 # Setup Output
 -include build/makelib/output.mk
 
-# Setup Go with Go 1.27.2 and golangci-lint v2.14.0
-GO_REQUIRED_VERSION ?= 1.27.4
+# Setup Go with Go 1.27.5 and golangci-lint v2.15.0
+GO_REQUIRED_VERSION ?= 1.27.5
 GOLANGCILINT_VERSION ?= 2.15.0
 NPROCS ?= 1
 GO_TEST_PARALLEL := $(shell echo $$(( $(NPROCS) / 2 )))

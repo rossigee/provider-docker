@@ -431,6 +431,38 @@ func TestTrackProviderConfigUsage(t *testing.T) {
 	}
 }
 
+func TestTrackProviderConfigUsageIdempotent(t *testing.T) {
+	scheme := runtime.NewScheme()
+	_ = v1beta1.SchemeBuilder.AddToScheme(scheme)
+	_ = containerv1beta1.SchemeBuilder.AddToScheme(scheme)
+	_ = corev1.AddToScheme(scheme)
+
+	mg := &containerv1beta1.Container{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      "test-container",
+			Namespace: "default",
+			UID:       "11111111-1111-1111-1111-111111111111",
+		},
+		Spec: containerv1beta1.ContainerSpec{
+			ManagedResourceSpec: xpv1.ManagedResourceSpec{
+				ProviderConfigReference: &xpv1.ProviderConfigReference{Name: "test-config"},
+			},
+		},
+	}
+	kubeClient := fake.NewClientBuilder().WithScheme(scheme).WithObjects(
+		&v1beta1.ProviderConfig{
+			ObjectMeta: metav1.ObjectMeta{Name: "test-config"},
+		},
+	).Build()
+
+	if err := TrackProviderConfigUsage(context.Background(), kubeClient, mg); err != nil {
+		t.Fatalf("first TrackProviderConfigUsage: %v", err)
+	}
+	if err := TrackProviderConfigUsage(context.Background(), kubeClient, mg); err != nil {
+		t.Fatalf("second TrackProviderConfigUsage should be idempotent, got %v", err)
+	}
+}
+
 func TestNotFoundError(t *testing.T) {
 	tests := []struct {
 		name         string
